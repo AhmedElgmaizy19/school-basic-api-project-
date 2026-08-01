@@ -88,6 +88,10 @@ func GetTeachersDBHandler(r *http.Request,teacher []models.Teacher) ([]models.Te
 
 		teacher = append(teacher, teachers)
 	}
+	if err := rows.Err(); err != nil {
+		err = utils.ErrorHandler(err,"error retriving data")
+		return nil, err
+	}
 	return teacher, err
 }
 
