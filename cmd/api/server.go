@@ -1,29 +1,83 @@
 package main
 
 import (
+	"API_PROJECT/internal/api/middlewares"
+	"API_PROJECT/internal/api/routes"
+	"API_PROJECT/internal/repository/sqlconnect"
+	"os"
+
+	// "API_PROJECT/pkg/utils"
+	"crypto/tls"
 	"fmt"
 	"log"
 	"net/http"
+
+	"github.com/joho/godotenv"
+	// "time"
 )
 
 
 
 
 func main() {
-	http.HandleFunc("/",routeHandler)
+	err := godotenv.Load()
+	if err != nil {
+		fmt.Println("Errorr----->,",err)
+	}
+	
+	_ , err  = sqlconnect.ConnectDB()
 
-	http.HandleFunc("/teacher/",teacherHandeler )
+	if err != nil {
+		fmt.Println("Errorr----->,",err)
+	}
+	cert := "cert.pem"
+	key := "key.pem"
 
-	http.HandleFunc("/students/",studentHandler)
 
-	http.HandleFunc("/execs/",execsHandler)
+	mux := routes.Router()
+	
+	// rl := middlewares.NewRateLimiter(5,time.Minute)
 
+	// go rl.ResetVistitorCount()
+	
+	// hppOptaion:=middlewares.HPPoptions{
+	// 	CheckBody: true,
+	// 	CheckQuery: true,
+	// 	CheckBodyOnlyForContentType: "application/x-www-form-urlencoded",
+	// 	WhiteList: []string{"name","age","sort_by"},
+	// }
+	
 
-	port := ":3000"
+		
+	// secureMux := utils.ApplayMiddelware(
+	// 		mux,
+	// 		middlewares.HPP(hppOptaion),
+	// 		middlewares.Compression,
+	// 		middlewares.SecurityHeaders,
+	// 		middlewares.ResponseTime,
+	// 		rl.Middleware,
+	// 		middlewares.CorsOrigin,
+				
+	// 	)
 
-	fmt.Println("server listen in port,",port)
+	
 
-	err := http.ListenAndServe(port,nil)
+	tlsConfig := &tls.Config{
+		MinVersion: tls.VersionTLS12,
+	}
+	port := os.Getenv("SERVER_PORT")
+	
+	server  := &http.Server{
+		Addr: port,
+		TLSConfig: tlsConfig,
+		Handler: middlewares.SecurityHeaders(mux),
+		
+
+	}
+
+	fmt.Println("server listen in port 3000,")
+
+	err = server.ListenAndServeTLS(cert,key)
 
 	if err != nil {
 		log.Fatal("err startting server, ",err)
@@ -32,69 +86,6 @@ func main() {
 
 
 
-
-func routeHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w, "Hello root route\n")
-}
-
-
-func teacherHandeler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w,"Hello teacher")
-
-	
-
-		switch r.Method {
-		case http.MethodGet:
-			fmt.Fprintf(w, "Hello GET method on teachers route\n")
-			fmt.Println("Query map, ",r.URL.Query())
-
-			// 1. استخراج قيمة "sort_by"
-			sortBy := r.URL.Query().Get("sort_by") // النتيجة: "email"
-
-			// 2. استخراج قيمة "sort_order"
-			sortOrder := r.URL.Query().Get("sort_order") // النتيجة: "asc"
-
-			if sortOrder == "" {
-				sortOrder = "desc"
-			}
-
-			// 3. محاولة استخراج مفتاح غير موجود (مثلاً "key")
-			randomKey := r.URL.Query().Get("key") // النتيجة: "" (نص فارغ)
-
-			fmt.Printf("Sort By: %v, Sort Order: %v, Random Key: %v\n", sortBy, sortOrder, randomKey)
-
-			
-			return // الخروج من الدالة بعد التعامل مع الطلب
-		case http.MethodPost:
-
-			fmt.Fprintf(w, "Hello POST method on teachers route\n")
-			return
-		case http.MethodPut:
-			fmt.Fprintf(w, "Hello PUT method on teachers route\n")
-			return
-		case http.MethodPatch:
-			fmt.Fprintf(w, "Hello PATCH method on teachers route\n")
-			return
-		case http.MethodDelete:
-			fmt.Fprintf(w, "Hello DELETE method on teachers route\n")
-			return
-		default:
-			// Fallback: إذا جاء طلب بـ Method غير مدعوم
-			fmt.Fprintf(w, "Method not allowed\n")
-		}
-}
-
-
-
-
-func studentHandler(w http.ResponseWriter,r *http.Request) {
-		fmt.Fprintf(w,"Hello students")
-}
-
-
-func execsHandler(w http.ResponseWriter, r *http.Request) {
-	fmt.Fprintf(w,"Hello students")
-}
 
 
 

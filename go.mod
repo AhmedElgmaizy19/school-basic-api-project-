@@ -2,7 +2,9 @@ module API_PROJECT
 
 go 1.25.4
 
+require github.com/go-sql-driver/mysql v1.10.0
+
 require (
-	golang.org/x/net v0.53.0
-	golang.org/x/text v0.36.0 // indirect
+	filippo.io/edwards25519 v1.2.0 //indirect
+	github.com/joho/godotenv v1.5.1 // direct
 )
