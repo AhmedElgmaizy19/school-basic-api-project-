@@ -3,8 +3,10 @@ package handler
 import (
 	"API_PROJECT/internal/api/models"
 	"API_PROJECT/internal/repository/sqlconnect"
+	"API_PROJECT/pkg/utils"
 	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net/http"
 	"strconv"
@@ -80,10 +82,69 @@ func AddTeacherHandler(w http.ResponseWriter,r *http.Request ) {
 	mutex.Lock()
 	defer mutex.Unlock()
 
+
+	fields := utils.GetFieldNames()
+
+	allowedField := map[string]struct{}{}
+
+	for _, field := range fields {
+		allowedField[field] = struct{}{}
+
+	
+	}
+
+	body ,err := io.ReadAll(r.Body)
+	if err != nil {
+		http.Error(w, "Error reading request body", http.StatusBadRequest)
+		return
+	}
+
+	defer r.Body.Close()
+
+	rawTeacher :=[]map[string]interface{}{}
+	err = json.Unmarshal(body,&rawTeacher)
+	if err != nil {
+		http.Error(w, "Error unmarshaling request body", http.StatusBadRequest)
+		return
+	}
+
+
+	newTeacher := []models.Teacher{}
+	err = json.Unmarshal(body,&newTeacher)
+	if err != nil {
+		http.Error(w, "Error unmarshaling request body", http.StatusBadRequest)
+		return
+	}
+
+	for _,rawteacher := range rawTeacher {
+		for  key :=  range rawteacher {
+				if _,ok := allowedField[key]; !ok {
+					http.Error(w, "Invalid field: "+key, http.StatusBadRequest)
+					return
+				}
+		}
+	}
+
+
 	addedteacher, err := sqlconnect.AddTeacherDBHAndler(r)
 	if err !=nil {
 		return
 	}
+
+	for _,teacher := range addedteacher  {
+		// if teacher.FirstName == "" || teacher.LastName == "" || teacher.Email == "" || teacher.Subject == "" || teacher.Class == "" {
+		// 	http.Error(w, "Missing required fields", http.StatusBadRequest)
+		// 	return
+		// } 
+
+		err := utils.CheckBlankFeilds(teacher)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+
+	}		
+
 		
 	response := struct{
 		Status string `json:"status"`
@@ -98,6 +159,8 @@ func AddTeacherHandler(w http.ResponseWriter,r *http.Request ) {
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(response)
 }
+
+
 
 
 

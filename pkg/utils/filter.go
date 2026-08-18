@@ -1,8 +1,11 @@
 package utils
 
 import (
+	"API_PROJECT/internal/api/models"
+	"errors"
 	"fmt"
 	"net/http"
+	"reflect"
 	"strings"
 )
 
@@ -75,3 +78,31 @@ func IsValidSortedField(field string) bool {
 	return fieldlitriels[field]
 }
 
+
+
+
+func GetFieldNames() []string {
+	val := reflect.TypeOf(models.Teacher{})
+
+	fields := []string{}
+	for i := 0; i < val.NumField(); i++ {
+		field := val.Field(i)
+		jsonTag := field.Tag.Get("json")
+		jsonTag = strings.TrimSuffix(jsonTag, ",omitempty")
+		fields = append(fields, jsonTag)
+	}
+	return fields
+}
+
+
+
+func CheckBlankFeilds(teacher models.Teacher) error {
+	val := reflect.ValueOf(teacher)
+	for i := 0; i < val.NumField(); i++ {
+		field := val.Field(i)
+		if field.Kind() == reflect.String && field.String() == "" {
+			return errors.New("all fields are required")
+		}
+	}
+	return nil
+}
