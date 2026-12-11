@@ -101,7 +101,7 @@ func AddTeacherHandler(w http.ResponseWriter,r *http.Request ) {
 
 	defer r.Body.Close()
 
-	rawTeacher :=[]map[string]interface{}{}
+	rawTeacher :=[]map[string]any{}
 	err = json.Unmarshal(body,&rawTeacher)
 	if err != nil {
 		http.Error(w, "Error unmarshaling request body", http.StatusBadRequest)
@@ -132,10 +132,6 @@ func AddTeacherHandler(w http.ResponseWriter,r *http.Request ) {
 	}
 
 	for _,teacher := range addedteacher  {
-		// if teacher.FirstName == "" || teacher.LastName == "" || teacher.Email == "" || teacher.Subject == "" || teacher.Class == "" {
-		// 	http.Error(w, "Missing required fields", http.StatusBadRequest)
-		// 	return
-		// } 
 
 		err := utils.CheckBlankFeilds(teacher)
 		if err != nil {
